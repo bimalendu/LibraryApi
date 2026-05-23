@@ -1,0 +1,42 @@
+﻿version: '3.8'
+
+services:
+db:
+image: postgres:15-alpine
+container_name: production_postgres_db
+restart: always
+environment:
+POSTGRES_USER: dev_app_admin
+POSTGRES_PASSWORD: structural_secure_string_99
+POSTGRES_DB: library_db
+volumes:
+- postgres_production_volume:/var/lib/postgresql/data
+ports:
+- "5432:5432"
+healthcheck:
+test: ["CMD-SHELL", "pg_isready -U dev_app_admin -d library_db"]
+interval: 5s
+timeout: 5s
+retries: 5
+
+graphql_api:
+build:
+context: .
+dockerfile: Dockerfile
+container_name: production_graphql_service
+restart: always
+ports:
+- "8000:8000"
+environment:
+- POSTGRES_USER=dev_app_admin
+- POSTGRES_PASSWORD=structural_secure_string_99
+- POSTGRES_HOST=db
+- POSTGRES_PORT=5432
+- POSTGRES_DB=library_db
+- DEBUG=False
+depends_on:
+db:
+condition: service_healthy
+
+volumes:
+postgres_production_volume:
